@@ -13,24 +13,30 @@ data class SavedBox(val id: String, val name: String, val addresses: List<String
 class BoxStore(private val file: File) {
     var boxes: List<SavedBox> = emptyList()
         private set
-    /** The file could not be read; it was kept beside the new one. */
+    /** Something in the file could not be read; the file was kept beside the new one. */
     var damaged = false
     /** Why the last change could not be stored: the person would otherwise lose boxes without knowing. */
     var failure: String? = null
 
     init {
         if (file.exists()) try {
-            val all = JSONArray(file.readText())
-            boxes = List(all.length()) { i ->
-                val o = all.getJSONObject(i)
-                val a = o.getJSONArray("addresses")
-                SavedBox(o.getString("id"), o.getString("name"), List(a.length()) { a.getString(it) })
-            }
-        } catch (_: Exception) {
-            file.renameTo(File(file.path + ".damaged-" + System.currentTimeMillis()))
-            damaged = true
+            val text = file.readText()
+            // the first builds wrote the bare list
+            val all = if (text.trimStart().startsWith("[")) JSONArray(text) else JSONObject(text).getJSONArray("boxes")
+            boxes = List(all.length()) { read(all.optJSONObject(it)) }.filterNotNull()
+            damaged = boxes.size < all.length()
+        } catch (_: Exception) { damaged = true }
+        if (damaged) {
+            try { file.copyTo(File(file.path + ".damaged-" + System.currentTimeMillis())) } catch (_: Exception) { /* the list matters more than the copy */ }
+            save()
         }
     }
+
+    /** One box, or null for one that cannot be read: it must not take the others with it. */
+    private fun read(o: JSONObject?): SavedBox? = try {
+        val a = o!!.getJSONArray("addresses")
+        SavedBox(o.getString("id"), o.getString("name"), List(a.length()) { a.getString(it) })
+    } catch (_: Exception) { null }
 
     fun box(id: String) = boxes.find { it.id == id }
 
@@ -60,7 +66,7 @@ class BoxStore(private val file: File) {
             boxes.forEach { all.put(JSONObject().put("id", it.id).put("name", it.name).put("addresses", JSONArray(it.addresses))) }
             // written beside it first, so a full disk or a crash cannot leave half a file
             val next = File(file.path + ".new")
-            FileOutputStream(next).use { it.write(all.toString().toByteArray()); it.fd.sync() }
+            FileOutputStream(next).use { it.write(JSONObject().put("version", 1).put("boxes", all).toString().toByteArray()); it.fd.sync() }
             Files.move(next.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             null
         } catch (e: Exception) { e.localizedMessage ?: e.toString() }

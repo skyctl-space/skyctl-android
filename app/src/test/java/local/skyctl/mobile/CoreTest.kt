@@ -17,7 +17,7 @@ class BoxAddressTest {
     ).forEach { (text, want) -> assertEquals(text, want, BoxAddress.parse(text)?.base) }
 
     @Test fun whatIsRefused() = listOf("", "http://", "http://example.com", "http://8.8.8.8", "http://100.128.0.1", "http://ab.skyctl.link", "ftp://a.local", "javascript:alert(1)", "http://user:pw@a.local",
-        "http://a.local:99999", "http://[::1]/", "http://1.2.3", "http://010.0.0.1", "http://a b.local", "http://a.local@evil.example", "http://a.local\\@evil.example").forEach { assertNull(it, BoxAddress.parse(it)) }
+        "http://a.local:99999", "http://[::1]/", "http://1.2.3", "http://010.0.0.1", "http://a b.local", "http://a.local@evil.example", "http://a.local\\@evil.example", "127.0.0.1", "http://127.1.2.3:8080", "localhost:8080", "http://a.localhost").forEach { assertNull(it, BoxAddress.parse(it)) }
 
     @Test fun pairingCodeIsTakenAndNothingElse() {
         assertEquals("pair=p1.AbC_123-x", BoxAddress.parse("http://a.local:8080/#pair=p1.AbC_123-x")?.pairing)
@@ -68,6 +68,7 @@ class ConnectorTest {
     @Test fun helloIsCheckedAndTheNameCleaned() {
         assertEquals(Hello("b_1", "ab"), Http.parseHello("""{"box_id":"b_1","name":"a\nb"}"""))
         assertEquals("b_1", Http.parseHello("""{"box_id":"b_1"}""").name)
+        assertEquals("ABCD", Http.cleanName(" A\u202EB\u0007\nC\u2028D "))
         assertEquals(60, Http.parseHello("""{"box_id":"b_1","name":"${"x".repeat(500)}"}""").name.length)
         listOf(null, "", "<html>", "[]", "{}", """{"box_id":"../x"}""").forEach { b -> assertThrows(NotABox::class.java) { Http.parseHello(b) } }
     }
@@ -117,6 +118,26 @@ class BoxStoreTest {
         val file = File(dir.root, "boxes.json").apply { writeText("{") }
         assertTrue(BoxStore(file).damaged)
         assertEquals(1, dir.root.list()!!.count { "damaged" in it })
+    }
+
+    @Test fun theBareListOfTheFirstBuildsIsRead() {
+        val s = BoxStore(File(dir.root, "boxes.json").apply { writeText("""[{"id":"b_1","name":"A","addresses":["http://a.local/"]}]""") })
+        assertFalse(s.damaged)
+        assertEquals(listOf(SavedBox("b_1", "A", listOf("http://a.local/"))), s.boxes)
+    }
+
+    @Test fun oneUnreadableBoxDoesNotTakeTheOthers() {
+        val file = File(dir.root, "boxes.json").apply { writeText("""{"version":2,"boxes":[{"id":"b_1"},7,{"id":"b_2","name":"B","addresses":["http://b.local/"]}]}""") }
+        val s = BoxStore(file)
+        assertTrue(s.damaged)
+        assertEquals(listOf("b_2"), s.boxes.map { it.id })
+        assertEquals(1, dir.root.list()!!.count { "damaged" in it })
+        assertEquals(s.boxes, BoxStore(file).also { assertFalse(it.damaged) }.boxes)
+    }
+
+    @Test fun theThirdCrashInAMinuteIsOneTooMany() {
+        val c = CrashCount()
+        assertEquals(listOf(false, false, false, false, true, false), listOf(0L, 10_000, 80_000, 90_000, 100_000, 101_000).map(c::tooMany))
     }
 
     @Test fun aFailureToStoreIsSaid() {

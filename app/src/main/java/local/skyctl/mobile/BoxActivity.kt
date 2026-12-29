@@ -3,6 +3,7 @@ package local.skyctl.mobile
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.text.format.Formatter
 import android.util.Log
 import android.view.View
@@ -33,6 +35,16 @@ import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
 import kotlin.concurrent.thread
 
+/** A page that takes too much memory is stopped by Android and opened again, but not for ever. */
+class CrashCount {
+    private var times = emptyList<Long>()
+    /** Counts one more: the third within a minute is one too many, and the count begins again. */
+    fun tooMany(now: Long): Boolean {
+        times = times.filter { now - it < 60_000 } + now
+        return (times.size >= 3).also { if (it) times = emptyList() }
+    }
+}
+
 /** One open box: finds the address that answers and shows its page under one slim bar. */
 class BoxActivity : Activity() {
     private val store by lazy { App.store(this) }
@@ -48,6 +60,8 @@ class BoxActivity : Activity() {
     /** Counts the attempts to connect: an answer to an older one is thrown away. */
     private var attempt = 0
     private var looked = false
+    private val crashes = CrashCount()
+    private var leaving: AlertDialog? = null
     private var files: ValueCallback<Array<Uri>>? = null
     private var location: Pair<String, GeolocationPermissions.Callback>? = null
 
@@ -110,6 +124,8 @@ class BoxActivity : Activity() {
         files?.onReceiveValue(null)
         files = null
         location = null
+        leaving?.dismiss()
+        leaving = null
         body.removeAllViews()
         strip.removeAllViews()
         web?.destroy()
@@ -138,6 +154,22 @@ class BoxActivity : Activity() {
     }
 
     private fun isOurs(u: Uri) = u.toString().let { it.startsWith(base) || it == base.dropLast(1) }
+
+    private fun showStopped() {
+        closePage()
+        val c = column().apply { setPadding(dp(24), dp(40), dp(24), dp(24)) }
+        c.addView(text(getString(R.string.stopped_title), 22f).apply { isAccessibilityHeading = true })
+        c.addView(text(getString(R.string.stopped_help), quiet = true).apply { setPadding(0, dp(8), 0, dp(16)) })
+        c.addView(button(getString(R.string.retry), true) { connect() }, LinearLayout.LayoutParams(-2, -2))
+        body.addView(ScrollView(this).apply { addView(c) })
+    }
+
+    /** A script can lead away too, without a tap: then the person is asked. */
+    private fun leave(u: Uri, tapped: Boolean) {
+        if (tapped) return openOutside(u)
+        if (u.scheme != "https" && u.scheme != "http" || leaving?.isShowing == true) return
+        leaving = ask(getString(R.string.leave_ask, u.host ?: ""), null, getString(R.string.leave_open)) { openOutside(u) }
+    }
 
     private fun showFailure() {
         val all = failures ?: return
@@ -204,7 +236,7 @@ class BoxActivity : Activity() {
     private inner class Pages : WebViewClient() {
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
             if (isOurs(r.url)) return false
-            if (r.isForMainFrame) openOutside(r.url)
+            if (r.isForMainFrame) leave(r.url, r.hasGesture())
             return true
         }
 
@@ -222,7 +254,7 @@ class BoxActivity : Activity() {
         }
 
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-            if (v === web) connect()
+            if (v === web) { if (crashes.tooMany(SystemClock.elapsedRealtime())) showStopped() else connect() }
             return true
         }
     }
