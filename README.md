@@ -45,3 +45,7 @@ In `app/src/main/java/local/skyctl/mobile`:
 | `BoxFinder.kt` | Bonjour, with the older way for an Android 13 without system updates |
 | `DownloadService.kt` | downloads (since Android 17, Android's own DownloadManager cannot reach the local network) |
 | `MainActivity.kt`, `BoxActivity.kt`, `Ui.kt` | the two screens |
+
+## Licence
+
+MIT, like the rest of SkyCtl: see [LICENSE](LICENSE).
