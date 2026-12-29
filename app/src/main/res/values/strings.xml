@@ -57,5 +57,10 @@
     <string name="download_unsupported">This file cannot be saved from the app. Open the box in your browser to save it.</string>
     <string name="no_app">No app on this device can open this.</string>
     <string name="store_damaged">The list of saved boxes could not be read, so it starts empty.</string>
+    <string name="store_damaged_some">Some saved boxes could not be read. Add them again.</string>
+    <string name="stopped_title">The page keeps stopping</string>
+    <string name="stopped_help">This device may be short of memory. Close other apps, then try again. The box goes on with what it is doing.</string>
+    <string name="leave_ask">Open %1$s in your browser?</string>
+    <string name="leave_open">Open</string>
     <string name="store_failed">The saved boxes could not be stored: %1$s</string>
 </resources>

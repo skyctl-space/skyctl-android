@@ -60,9 +60,8 @@ fun Context.openOutside(u: Uri) {
     try { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) } catch (_: ActivityNotFoundException) { toast(getString(R.string.no_app)) }
 }
 
-fun Activity.ask(title: String, text: String?, yes: String, then: () -> Unit) {
+fun Activity.ask(title: String, text: String?, yes: String, then: () -> Unit): AlertDialog =
     AlertDialog.Builder(this).setTitle(title).setMessage(text).setNegativeButton(R.string.cancel, null).setPositiveButton(yes) { _, _ -> then() }.show()
-}
 
 fun Context.text(s: CharSequence, size: Float = 16f, quiet: Boolean = false) = TextView(this).apply {
     text = s
