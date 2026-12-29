@@ -29,7 +29,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 A debug build can be opened on an address, and logs how fast the page's JavaScript runs:
 
 ```sh
-adb shell am start -n local.skyctl.mobile/.MainActivity --es open mybox.local
+adb shell am start -n space.skyctl.app/local.skyctl.mobile.MainActivity --es open mybox.local
 adb logcat -s SkyCtlProbe
 ```
 
