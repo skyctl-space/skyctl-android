@@ -29,7 +29,7 @@ data class BoxAddress(val base: String, val pairing: String?, val portWasGiven: 
             val scheme = u.scheme?.lowercase()
             if (scheme != "http" && scheme != "https" || u.rawUserInfo != null) return null
             val host = u.host?.lowercase()?.trim('.') ?: return null
-            if (!isHostName(host)) return null
+            if (!isHostName(host) || isThisDevice(host)) return null
             // plain http only where the traffic stays on a private network; the relay's names are https only
             if (scheme == "http" && (!isPrivate(host) || host.endsWith(".skyctl.link"))) return null
             if (u.port != -1 && u.port !in 1..65535) return null
@@ -53,9 +53,12 @@ data class BoxAddress(val base: String, val pairing: String?, val portWasGiven: 
 
         private fun isHostName(h: String) = h.length <= 253 && NAME.matches(h) && (ipv4(h) != null || h.any { it !in "0123456789." })
 
+        /** A box is never the phone itself, and what listens there is another app. */
+        private fun isThisDevice(host: String) = host == "localhost" || host.endsWith(".localhost") || ipv4(host)?.get(0) == 127
+
         private fun isPrivate(host: String): Boolean {
             val ip = ipv4(host) ?: return '.' !in host || PRIVATE_ENDS.any { host.endsWith(it) }
-            return ip[0] == 10 || ip[0] == 127 || ip[0] == 172 && ip[1] in 16..31 || ip[0] == 192 && ip[1] == 168 || ip[0] == 169 && ip[1] == 254 || isTailnet(ip)
+            return ip[0] == 10 || ip[0] == 172 && ip[1] in 16..31 || ip[0] == 192 && ip[1] == 168 || ip[0] == 169 && ip[1] == 254 || isTailnet(ip)
         }
 
         private fun isTailnet(ip: List<Int>) = ip[0] == 100 && ip[1] in 64..127

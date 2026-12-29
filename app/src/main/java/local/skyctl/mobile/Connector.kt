@@ -40,8 +40,9 @@ object Http {
         return Hello(id, cleanName(o.optString("name")).ifEmpty { id })
     }
 
-    /** The name is somebody else's text: one short line. */
-    fun cleanName(s: String) = s.filterNot { it.isISOControl() }.trim().take(60)
+    /** The name is somebody else's text: one short line, without characters that are not seen or that turn the text around. */
+    fun cleanName(s: String) = s.filterNot { it.isISOControl() || it.category in UNSEEN }.trim().take(60)
+    private val UNSEEN = setOf(CharCategory.FORMAT, CharCategory.LINE_SEPARATOR, CharCategory.PARAGRAPH_SEPARATOR)
 }
 
 data class Failure(val address: String, val error: Exception)

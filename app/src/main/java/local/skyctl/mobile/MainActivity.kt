@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         list = column().apply { setPadding(dp(16), 0, dp(16), dp(24)) }
         root.addView(ScrollView(this).apply { addView(list) }, wide(0, 1f))
         setContentView(root)
-        if (store.damaged) { store.damaged = false; AlertDialog.Builder(this).setMessage(R.string.store_damaged).setPositiveButton(R.string.ok, null).show() }
+        if (store.damaged) { store.damaged = false; AlertDialog.Builder(this).setMessage(if (store.boxes.isEmpty()) R.string.store_damaged else R.string.store_damaged_some).setPositiveButton(R.string.ok, null).show() }
         // for tests from the command line, in a debug build only: another app could send this too
         if (saved == null && applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent.getStringExtra("open")?.let { connect(it) }
     }
