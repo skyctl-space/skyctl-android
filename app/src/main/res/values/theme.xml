@@ -1,0 +1,14 @@
+<resources>
+    <!-- the page's own background, so nothing flashes white at night -->
+    <color name="background">#0E0C0B</color>
+    <color name="card">#241F1D</color>
+    <color name="accent">#F2662C</color>
+    <color name="quiet">#A8A09B</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:colorPrimary">@color/background</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

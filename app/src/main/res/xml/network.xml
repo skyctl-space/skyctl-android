@@ -1,1 +1,2 @@
+<!-- A box serves plain http on the local network, and Android cannot allow that for address ranges. The app itself refuses plain http to anything that is not private: see BoxAddress. -->
 <network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>
