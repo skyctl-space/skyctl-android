@@ -51,7 +51,7 @@ job decodes the keystore to the runner's temporary folder and deletes it at the 
 
 ## Notes
 
-- The application id is `local.skyctl.mobile`. Changing it later makes a different app.
+- The application id is `space.skyctl.app`. Changing it later makes a different app.
 - Installing the APK needs "install unknown apps" allowed for the browser or file manager used.
 - Verify a download: `sha256sum -c SHA256SUMS.txt`.
 - Not done yet: Google Play (an internal testing track would be the equivalent of TestFlight).

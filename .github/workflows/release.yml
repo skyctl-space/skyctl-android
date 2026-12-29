@@ -83,7 +83,7 @@ jobs:
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build the signed APK and bundle
-        run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease bundleRelease -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease bundleRelease -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"
 
       - name: Verify the signature and name the files
         run: |
