@@ -3,7 +3,22 @@ plugins { id("com.android.application") }
 android {
     namespace = "local.skyctl.mobile"
     compileSdk { version = release(37) { minorApiLevel = 0 } }
-    defaultConfig { applicationId = "space.skyctl.app"; minSdk = 33; targetSdk = 37; versionCode = 1; versionName = "0.1.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "space.skyctl.app"; minSdk = 33; targetSdk = 37; versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1; versionName = (findProperty("versionName") as String?) ?: "0.1.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+
+    // Release signing comes from the environment (the release workflow). Without it the release APK stays
+    // unsigned, and the workflow refuses to publish.
+    val keystore = System.getenv("ANDROID_KEYSTORE_FILE")
+    if (keystore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+        buildTypes { release { signingConfig = signingConfigs.getByName("release") } }
+    }
 }
 
 dependencies {
