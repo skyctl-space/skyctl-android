@@ -33,6 +33,35 @@ adb shell am start -n space.skyctl.app/local.skyctl.mobile.MainActivity --es ope
 adb logcat -s SkyCtlProbe
 ```
 
+## CI and releases
+
+`.github/workflows/ci.yml` runs on every push to main and every pull request: unit tests, lint and the debug APK (kept 7 days as a workflow artifact). The job `CI passed` is the one name that says all of it passed.
+
+### Releasing (for the owner)
+
+A pushed tag `vX.Y.Z` (or `vX.Y.Z-betaN`) runs `release.yml`: it builds the release APK signed with the release key, checks it with `apksigner verify --print-certs`, and publishes a GitHub release with `SkyCtl-<version>-Android.apk` and `SHA256SUMS`. `versionName` is the tag without the `v`; `versionCode` is `major*1000000 + minor*1000 + patch` (it only ever grows). If any of the four secrets below is missing, the job fails and publishes nothing: an unsigned or debug-signed APK is never published.
+
+**Make the key once**, outside the repository, and **keep it forever**: Android refuses to update an app signed with a different key, so losing it means everybody has to uninstall and start again. Keep two copies (a password manager and an offline backup).
+
+```sh
+keytool -genkeypair -v -keystore ~/skyctl-release.jks -alias skyctl \
+  -keyalg RSA -keysize 4096 -validity 36500
+base64 -i ~/skyctl-release.jks | pbcopy        # Linux: base64 -w0 skyctl-release.jks
+```
+
+**Set the four repository secrets** (Settings > Secrets and variables > Actions, or `gh secret set NAME -R skyctl-space/skyctl-android`):
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the base64 text of the `.jks` file |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `skyctl` (the `-alias` above) |
+| `ANDROID_KEY_PASSWORD` | the key password (the same as the keystore's if you pressed Enter) |
+
+Locally the same signing is switched on by the environment: `SKYCTL_KEYSTORE_FILE`, `SKYCTL_KEYSTORE_PASSWORD`, `SKYCTL_KEY_ALIAS`, `SKYCTL_KEY_PASSWORD`. Without them `assembleRelease` makes an unsigned APK. No keystore is ever committed (`*.jks` and `*.keystore` are ignored).
+
+Android phones install an APK from outside Google Play once the person allows it for the app that opened the file; no other signature or registration is needed.
+
 ## Where things are
 
 In `app/src/main/java/local/skyctl/mobile`:
